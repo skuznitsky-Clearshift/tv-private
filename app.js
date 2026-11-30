@@ -55,15 +55,18 @@ const norm = s => String(s || '').replace(/[\s."'״׳,\-]|\(.*?\)/g, '').replace
 let S = { rows: [], stat: {} }, OV = {}, OVsha = null;
 
 // כללי התצוגה (22.11): יוצא רק מי שב-Power BI · פעולה/שובר = תג ירוק · "לא נספר" 24 שעות · AGORA חלון שחור ונעלם אחרי שנפתח
+// מתי נפתח: הוראות הפקדה, ואם אין הערה כזו והאונבורדינג Completed — יצירת ה-account (30.11)
+const odate = r => r.deposit_sent_at || (r.completed ? r.opened_at : null);
 function visible() {
   const pbi = new Set((S.stat.powerbi_clients || []).map(c => norm(c.name)));
   return S.rows.filter(r => r.form_type === ONLY).filter(r => !pbi.has(norm(r.company_name))).map(r => r.status === 'transacted' ? { ...r, status: 'opened', action: r.action || 'out' } : r)
     .filter(r => !(r.agora && r.status === 'opened'))
-    .filter(r => !(r.status === 'opened' && r.deposit_sent_at && Date.now() - IL(r.deposit_sent_at) > (S.stat.opened_days || 7) * 864e5))
-    .filter(r => !(r.no_count && r.status === 'opened' && r.deposit_sent_at && Date.now() - IL(r.deposit_sent_at) > 864e5));
+    // 30.11: נפתח בלי פעולה נשאר 30 יום (stat.noaction_days); אחרי שהכסף יצא — opened_days (7)
+    .filter(r => { if (r.status !== 'opened' || !odate(r)) return true; const days = r.action === 'out' ? (S.stat.opened_days || 7) : (S.stat.noaction_days || 30); return Date.now() - IL(odate(r)) <= days * 864e5 })
+    .filter(r => !(r.no_count && r.status === 'opened' && odate(r) && Date.now() - IL(odate(r)) > 864e5));
 }
 function columns() {
-  const done = r => r.deposit_sent_at, R = visible();
+  const done = odate, R = visible();
   const opened = R.filter(r => r.status === 'opened' && done(r)).sort((a, b) => done(b) > done(a) ? 1 : -1);
   const work = R.filter(r => r.status === 'in_progress' || (r.status === 'opened' && !done(r)));
   const queueNat = R.filter(r => r.status === 'queue').sort((a, b) => (!!b.pinned - !!a.pinned) || String(a.submitted_date || '9').localeCompare(String(b.submitted_date || '9')));
@@ -84,7 +87,9 @@ function sup(r) {
   if (r.suppliers == null) return '';
   const src = r.suppliers.some(s => s.kind === 'source') || /ע"ר|עמותה/.test(r.company_name);
   const lab = src ? 'מקורות כספים' : 'מוטבים';
-  const c = r.suppliers.map(s => chip(s.name, s.opened ? 'ok' : 'bad')).join('') || chip('לא הוקמו ' + lab, 'bad');
+  // צד ג' (30.11): approved true = מוקם ומאושר בציות (ירוק) · approved false = מוקם, חשבון הבנק עוד לא אושר (צהוב) · בלי השדה = מוקם, לא נבדק
+  const one = s => !s.opened ? chip(s.name, 'bad') : s.approved === true ? chip(s.name + ' · מוקם ומאושר', 'ok') : s.approved === false ? chip(s.name + ' · מוקם, לא מאושר', 'warn') : chip(s.name + ' · מוקם', 'ok');
+  const c = r.suppliers.map(one).join('') || chip('לא הוקמו ' + lab, 'bad');
   return `<div class="chips"><span class="lbl">${lab}:</span>${c}</div>`;
 }
 function vch(r) {
@@ -122,7 +127,7 @@ function render() {
   $('date').textContent = heday(now) + ' · ' + hm(now);
   const nc = r => r.no_count ? '<div class="nc">-לא נספר בסגירות-</div>' : '';
   const badge = r => r.action === 'out' ? (r.voucher_funded ? 'יש פעולה ושובר, כסף יצא' : 'יש פעולה, כסף יצא') : r.action === 'funded' && r.voucher_funded ? 'יש פעולה ושובר עם מימון' : r.voucher_funded ? 'יש שובר עם מימון' : '';
-  const det = r => { const d = `<div class="meta">${rep(r)} · נפתח ${heday(IL(r.deposit_sent_at))} · ${hm(IL(r.deposit_sent_at))} · ${esc(r.opening_rep || '')} · חשבון ${esc(r.account_number || '')}</div>${sup(r)}${vch(r)}`, b = badge(r); return b ? `<div class="det"><div class="fade">${d}</div><span class="bd">${esc(b)}</span></div>` : d };
+  const det = r => { const d = `<div class="meta">${rep(r)} · נפתח ${heday(IL(odate(r)))} · ${hm(IL(odate(r)))} · ${esc(r.opening_rep || '')} · חשבון ${esc(r.account_number || '')}</div>${sup(r)}${vch(r)}`, b = badge(r); return b ? `<div class="det"><div class="fade">${d}</div><span class="bd">${esc(b)}</span></div>` : d };
   const op = opened.map(r => card('g' + (badge(r) ? ' act' : ''), r, `${nc(r)}<div class="nm">✓ ${esc(r.company_name)}</div>${det(r)}`));
   const agc = (r, extra, col) => card('ag', r, `<div class="agt">💀 AGORA</div><div class="agn">${esc(r.company_name)}</div>${extra}`, col);
   const wk = work.map(r => r.agora ? agc(r, `<div class="agm">בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`) : card('b', r, `<div class="nm">${esc(r.company_name)}</div><div class="meta">${rep(r)} · בפתיחה אצל ${esc(r.opening_rep || '—')}</div>`));
@@ -132,7 +137,7 @@ function render() {
   const L = [op, wk, qu, nq], sub = L.map(x => Math.max(1, Math.ceil(x.length / 4)));   // עד 4 בתת-עמודה (19.11)
   $('grid').style.gridTemplateColumns = L.map((x, i) => x.length ? sub[i] + 'fr' : '.6fr').join(' ');
   const col = (t, s, c, cards, n) => `<section><div class="head" style="--c:${c}"><h2>${t}</h2><span class="cnt">${cards.length}</span></div><p class="sub">${s}</p><div class="cards" style="grid-template-columns:repeat(${n},minmax(0,1fr));grid-template-rows:repeat(${Math.min(Math.max(cards.length, 1), 4)},auto)">${cards.join('') || '<div class="empty">אין כרגע</div>'}</div></section>`;
-  $('grid').innerHTML = col('נפתחו', 'נשלחו הוראות הפקדה — עד שמופיעים ב-Power BI', '#1f9d55', op, sub[0]) + col('בעבודה', 'בפתיחה אצל צוות האונבורדינג', '#0284c7', wk, sub[1]) + col('בתור', 'Data Received + אושר בציות + מסמכים בדסק, לפי סדר', '#167398', qu, sub[2]) + col('עוד לא בתור', 'מה חסר כדי להיכנס לתור · צהוב = כמעט', '#d70015', nq, sub[3]);
+  $('grid').innerHTML = col('נפתחו', 'חשבון נפתח — בלי פעולה עד 30 יום, או עד שמופיעים ב-Power BI', '#1f9d55', op, sub[0]) + col('בעבודה', 'בפתיחה אצל צוות האונבורדינג', '#0284c7', wk, sub[1]) + col('בתור', 'Data Received + אושר בציות + מסמכים בדסק, לפי סדר', '#167398', qu, sub[2]) + col('עוד לא בתור', 'מה חסר כדי להיכנס לתור · צהוב = כמעט', '#d70015', nq, sub[3]);
   if (false) {
     const rows = notq.map(r => `<div class="arow" data-id="${esc(rid(r))}"><div><b>${esc(r.company_name)}</b> · ${rep(r)}<div class="chips">${mis(r)}</div></div><button class="go sm" data-ins="1">⤒ הכנס לתור</button></div>`).join('');
     $('admin').innerHTML = `<h3>לא בתור — להכניס לתור (${notq.length})</h3><p class="sub">נכנס לסוף התור, ואז אפשר להזיז אותו עם ▲▼. מסומן "התערבות מנהל".</p>${rows || '<div class="empty">כל החשבונות כבר בתור</div>'}`;
