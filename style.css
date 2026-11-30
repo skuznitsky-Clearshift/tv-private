@@ -84,3 +84,13 @@ body[data-mode=admin] #admin{display:block;margin:28px 2vw 80px;background:#fff;
 .gx.xr{background:#ff9500;opacity:1}
 .gleg em.xo{color:#0f4d66;background:#e1f0f6}
 .gleg em.xr{color:#a35a00;background:#ffecd6}
+
+/* Self Payments (30.11): דגל · חץ ירוק SELF · דגל. תמיד משמאל לימין כדי שישראל תהיה בימין */
+.selfrow{display:flex;direction:ltr;justify-content:flex-end;align-items:center;gap:calc(.45vw*var(--k));margin-top:calc(.45vw*var(--k))}
+.fl{height:calc(1.15vw*var(--k));width:calc(1.7vw*var(--k));object-fit:cover;border-radius:calc(.15vw*var(--k));box-shadow:0 0 0 1px rgba(0,0,0,.12);flex:none}
+.fl.tx{display:inline-flex;align-items:center;justify-content:center;font-size:calc(.65vw*var(--k));background:#eef0f2;color:#333}
+.self{background:#1f9d55;color:#fff;font-weight:800;font-size:calc(.72vw*var(--k));letter-spacing:.08em;line-height:1;padding:calc(.32vw*var(--k)) calc(1.5vw*var(--k));flex:none}
+.self.r{clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%);padding-left:calc(.9vw*var(--k))}
+.self.l{clip-path:polygon(18% 0,100% 0,100% 100%,18% 100%,0 50%);padding-right:calc(.9vw*var(--k))}
+.self.one{border-radius:999px;padding:calc(.2vw*var(--k)) calc(.6vw*var(--k))}
+.arow .fl{height:16px;width:24px}.arow .self{font-size:12px;padding:5px 22px}.arow .selfrow{gap:6px;margin-top:6px}

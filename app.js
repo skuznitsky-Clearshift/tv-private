@@ -83,7 +83,19 @@ function columns() {
 
 /* ---------- ציור ---------- */
 const chip = (t, k) => `<span class="chip ${k}">${{ ok: '✓', bad: '✗', warn: '!' }[k]} ${esc(t)}</span>`;
+// Self Payments (30.11): הלקוח מעביר לעצמו, אין צד ג'. r.self = {src, dst} = קוד מדינה (2 אותיות) של חשבון המקור / היעד, null = לא הוקם.
+// ישראל תמיד מימין, המדינה השנייה משמאל, והחץ הירוק מצביע מהמקור אל היעד.
+const flag = c => `<img class="fl" src="https://flagcdn.com/${esc(c)}.svg" alt="${esc(c.toUpperCase())}" title="${esc(c.toUpperCase())}" onerror="this.outerHTML='<b class=&quot;fl tx&quot;>'+this.alt+'</b>'">`;
+function selfRow(r) {
+  const src = r.self.src, dst = r.self.dst;
+  if (!src && !dst) return `<div class="chips">${chip('לא הוקמו חשבונות בנק', 'bad')}</div>`;
+  if (!src || !dst) return `<div class="chips"><span class="self one">SELF</span>${flag(src || dst)}${chip(src ? 'לא הוקם חשבון יעד' : 'לא הוקם חשבון מקור', 'bad')}</div>`;
+  const toRight = dst === 'il' || src !== 'il';            // היעד בצד ימין (ישראל, או כשאף צד אינו ישראל)
+  const left = toRight ? src : dst, right = toRight ? dst : src;
+  return `<div class="selfrow">${flag(left)}<span class="self ${toRight ? 'r' : 'l'}">SELF</span>${flag(right)}</div>`;
+}
 function sup(r) {
+  if (r.self) return selfRow(r);
   if (r.suppliers == null) return '';
   const src = r.suppliers.some(s => s.kind === 'source') || /ע"ר|עמותה/.test(r.company_name);
   const lab = src ? 'מקורות כספים' : 'מוטבים';
