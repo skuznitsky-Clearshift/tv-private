@@ -47,7 +47,7 @@ const tz = { timeZone: 'Asia/Jerusalem' };
 const dm = d => d.toLocaleDateString('he-IL', { ...tz, day: '2-digit', month: '2-digit' }).replace('/', '.');
 const hm = d => d.toLocaleTimeString('he-IL', { ...tz, hour: '2-digit', minute: '2-digit' });
 const heday = d => 'יום ' + DAYS[new Date(d.toLocaleString('en-US', tz)).getDay()] + ' ' + dm(d);
-const REP = { 'Gidon Gross': 'גדעון', 'Yitzy Roseman': 'איצי', 'Yuval Taglicht': 'יובל', 'Yosef Chaim Cohen': 'יוסי', 'Yosi Chaim Cohen': 'יוסי', 'Sapir Kuznitsky': 'ספיר', 'Daniel Persky': 'דניאל' };
+const REP = { 'Gidon Gross': 'גדעון', 'Yitzy Roseman': 'איצי', 'Yuval Taglicht': 'יובל', 'Yosef Chaim Cohen': 'יוסי', 'Yosi Chaim Cohen': 'יוסי', 'Sapir Kuznitsky': 'ספיר', 'Daniel Persky': 'דניאל', 'Moshe Israel': 'משה' };
 const rep = r => REP[r.salesperson] || r.salesperson || '';
 const rid = r => r.dynamics_onboarding_id || r.id || r.company_name;
 const norm = s => String(s || '').replace(/[\s."'״׳,\-]|\(.*?\)/g, '').replace(/בעמ|ער|ltd|llc|inc/gi, '').toLowerCase();
@@ -122,8 +122,9 @@ function render() {
   let at = pct(n); const seg = (c, k) => { if (!c) return ''; const w = pct(n + c) - pct(n); const h = `<div class="gx ${k}" style="right:${at}%;width:${Math.max(0, Math.min(w, 100 - at))}%">${c}</div>`; at = Math.min(100, at + w); n += c; return h };
   const n0 = n; const rem = T2 - n0 - eo - ey - er; const sx = seg(eo, 'xo') + seg(ey, 'xy') + seg(er, 'xr') + (rem > 0 && at < 100 ? `<div class="gx xg" style="right:${at}%;width:${100 - at}%">${rem}</div>` : ''); n = n0;
   const ext = (eo || ey || er) ? ` <span class="gleg">${eo ? `<em class="xo">+${eo} נפתחו</em>` : ''}${ey ? `<em class="xy">+${ey} בתור/בעבודה</em>` : ''}${er ? `<em class="xr">+${er} לא בתור</em>` : ''} <small>(מתויגים להחודש)</small></span>` : '';
-  $('goal').style.display = S.stat.target ? '' : 'none';
-  $('goal').innerHTML = S.stat.target ? `<div class="gtxt"><b>${n}</b> פעולות ב${MONTHS[now.getMonth()]} · ${n >= T2 ? 'עברנו את יעד המתיחה! 🎉' : n >= T1 ? `היעד הושג! עוד ${T2 - n} ליעד ${T2}` : `עוד ${T1 - n} ליעד ${T1}`}${ext}</div><div class="gtrack"><div class="gfill${n >= T1 ? ' done' : ''}" style="width:${pct(n)}%"></div>${sx}<span class="gmk" style="right:${pct(T1)}%"><i>${T1}</i></span><span class="gmk g2" style="right:calc(100% - 2px)"><i>${T2}</i></span></div><div class="greps">${reps}</div>` : '';
+  const showGoal = S.stat.target || S.stat.closed_count != null;   // 30.11: בלי יעד מציגים רק את מספר הפעולות מ-Power BI
+  $('goal').style.display = showGoal ? '' : 'none';
+  $('goal').innerHTML = S.stat.target ? `<div class="gtxt"><b>${n}</b> פעולות ב${MONTHS[now.getMonth()]} · ${n >= T2 ? 'עברנו את יעד המתיחה! 🎉' : n >= T1 ? `היעד הושג! עוד ${T2 - n} ליעד ${T2}` : `עוד ${T1 - n} ליעד ${T1}`}${ext}</div><div class="gtrack"><div class="gfill${n >= T1 ? ' done' : ''}" style="width:${pct(n)}%"></div>${sx}<span class="gmk" style="right:${pct(T1)}%"><i>${T1}</i></span><span class="gmk g2" style="right:calc(100% - 2px)"><i>${T2}</i></span></div><div class="greps">${reps}</div>` : showGoal ? `<div class="gtxt"><b>${n0}</b> פעולות ב${MONTHS[now.getMonth()]} (Power BI)</div><div class="greps">${reps}</div>` : '';
   $('date').textContent = heday(now) + ' · ' + hm(now);
   const nc = r => r.no_count ? '<div class="nc">-לא נספר בסגירות-</div>' : '';
   const badge = r => r.action === 'out' ? (r.voucher_funded ? 'יש פעולה ושובר, כסף יצא' : 'יש פעולה, כסף יצא') : r.action === 'funded' && r.voucher_funded ? 'יש פעולה ושובר עם מימון' : r.voucher_funded ? 'יש שובר עם מימון' : '';
